@@ -1,0 +1,16 @@
+{
+  "name": "EB Eventos — gestor de eventos",
+  "short_name": "EB Eventos",
+  "description": "Registro de ventas, gastos e inventario de eventos, con informes y lista de compra.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1d3557",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

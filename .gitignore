@@ -1,0 +1,8 @@
+# Datos privados: nunca se suben a GitHub
+datos/
+migracion/
+informes/
+
+# Sistema
+Thumbs.db
+Desktop.ini
