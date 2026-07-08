@@ -15,6 +15,25 @@ function renderMas(cont) {
       : '<div class="vacio">Sin eventos todavía.</div><button class="btn" id="btn-nuevo-evento">+ Crear el primer evento</button>') +
     '</div>' +
 
+    '<h2>Recordatorios</h2>' +
+    '<div class="tarjeta">' +
+    '<p style="font-size:13.5px;color:var(--texto-suave);margin-bottom:12px">Cosas a controlar de este evento que no son gastos ni ventas: fianzas, aportaciones personales, pagos pendientes...</p>' +
+    (S.evento
+      ? '<form id="form-recordatorio" style="display:flex;gap:8px;margin-bottom:12px">' +
+        '<input name="texto" placeholder="Ej.: Fianza 2.000 € pendiente de devolución" style="flex:1;margin:0" required>' +
+        '<button class="btn compacto" type="submit" style="width:auto">+ Añadir</button>' +
+        '</form>' +
+        '<div class="lista" id="lista-recordatorios">' +
+        ([...S.recordatorios].sort((a, b) => (a.resuelto === b.resuelto ? b.creado - a.creado : a.resuelto ? 1 : -1)).map(r =>
+          '<div class="item"><label style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-width:0">' +
+          '<input type="checkbox" class="chk-recordatorio" data-id="' + r.id + '" ' + (r.resuelto ? 'checked' : '') + ' style="width:20px;height:20px;flex-shrink:0">' +
+          '<span style="' + (r.resuelto ? 'text-decoration:line-through;opacity:.5' : '') + '">' + esc(r.texto) + '</span>' +
+          '</label><button class="btn-borrar" data-id="' + r.id + '" title="Eliminar recordatorio">🗑</button></div>').join('') ||
+          '<div class="vacio">Sin recordatorios para este evento.</div>') +
+        '</div>'
+      : '<div class="vacio">Crea un evento para añadir recordatorios.</div>') +
+    '</div>' +
+
     '<h2>Informe</h2>' +
     '<div class="tarjeta">' +
     '<p style="font-size:13.5px;color:var(--texto-suave);margin-bottom:12px">Resumen del evento, puntos de mejora y lista de compra sugerida para el siguiente.</p>' +
@@ -78,6 +97,39 @@ function renderMas(cont) {
   cont.querySelectorAll('[data-editar]').forEach(b => {
     b.addEventListener('click', () => formularioProducto(S.catalogo.find(p => p.id === b.dataset.editar)));
   });
+
+  const formRecordatorio = document.getElementById('form-recordatorio');
+  if (formRecordatorio) {
+    formRecordatorio.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const recordatorio = {
+        id: uid(),
+        eventoId: S.evento.id,
+        texto: f.get('texto').trim(),
+        resuelto: false,
+        creado: Date.now(),
+      };
+      await dbGuardar('recordatorios', recordatorio);
+      S.recordatorios.push(recordatorio);
+      render();
+    });
+  }
+  cont.querySelectorAll('.chk-recordatorio').forEach(chk => {
+    chk.addEventListener('change', async () => {
+      const r = S.recordatorios.find(x => x.id === chk.dataset.id);
+      r.resuelto = chk.checked;
+      await dbGuardar('recordatorios', r);
+      render();
+    });
+  });
+  cont.querySelectorAll('#lista-recordatorios .btn-borrar').forEach(b => {
+    b.addEventListener('click', async () => {
+      await dbBorrar('recordatorios', b.dataset.id);
+      S.recordatorios = S.recordatorios.filter(r => r.id !== b.dataset.id);
+      render();
+    });
+  });
 }
 
 /* ================= EVENTOS ================= */
@@ -121,7 +173,7 @@ function borrarEventoActual() {
   if (!S.evento) return;
   modalAbrir(
     '<h3>¿Borrar «' + esc(S.evento.nombre) + '»?</h3>' +
-    '<p style="font-size:14px">Se eliminarán también sus ventas, gastos e inventario de este dispositivo. Esta acción no se puede deshacer.</p>' +
+    '<p style="font-size:14px">Se eliminarán también sus ventas, gastos, inventario y recordatorios de este dispositivo. Esta acción no se puede deshacer.</p>' +
     '<div class="modal-acciones">' +
     '<button class="btn secundario" id="modal-cancelar">Cancelar</button>' +
     '<button class="btn peligro" id="modal-confirmar">Borrar</button></div>'
@@ -132,6 +184,7 @@ function borrarEventoActual() {
     for (const v of S.ventas) await dbBorrar('ventas', v.id);
     for (const g of S.gastos) await dbBorrar('gastos', g.id);
     for (const i of S.inventario) await dbBorrar('inventario', i.id);
+    for (const r of S.recordatorios) await dbBorrar('recordatorios', r.id);
     await dbBorrar('eventos', id);
     await cfgGuardar('eventoActivo', null);
     await cargarEventoActivo();
@@ -230,7 +283,7 @@ function calcularInforme() {
     mejoras.push('«' + i.nombre + '» se agotó (' + i.vendido + ' uds vendidas): probablemente perdiste ventas. Lleva más la próxima vez.'));
   inventario.filter(i => i.merma !== null && i.vendido > 0 && i.merma > Math.max(2, i.vendido * 0.1)).forEach(i =>
     mejoras.push('Merma alta en «' + i.nombre + '»: ' + i.merma + ' uds sin justificar. Revisa pérdidas, roturas o invitaciones.'));
-  inventario.filter(i => i.inicial !== null && i.vendido === 0).forEach(i =>
+  inventario.filter(i => i.inicial !== null && i.vendido === 0 && (i.final === null || (i.inicial + i.repuesto - i.final) <= 0)).forEach(i =>
     mejoras.push('«' + i.nombre + '» no vendió nada: valora retirarlo o cambiar precio/presentación.'));
   if (ingresos > 0 && gastos / ingresos > 0.6)
     mejoras.push('Los gastos suponen el ' + Math.round(gastos / ingresos * 100) + '% de los ingresos: margen ajustado, revisa los gastos mayores.');
@@ -361,6 +414,7 @@ async function datosEvento(evento) {
     ventas: await dbTodos('ventas', 'porEvento', evento.id),
     gastos: await dbTodos('gastos', 'porEvento', evento.id),
     inventario: await dbTodos('inventario', 'porEvento', evento.id),
+    recordatorios: await dbTodos('recordatorios', 'porEvento', evento.id),
     catalogo: S.catalogo,
     categoriasGasto: S.categoriasGasto,
   };
@@ -376,6 +430,7 @@ async function exportarJSON(todo) {
       ventas: await dbTodos('ventas'),
       gastos: await dbTodos('gastos'),
       inventario: await dbTodos('inventario'),
+      recordatorios: await dbTodos('recordatorios'),
       catalogo: await dbTodos('catalogo'),
       categoriasGasto: S.categoriasGasto,
     };
@@ -420,7 +475,7 @@ async function fusionarDatos(datos) {
   if (!datos || datos.formato !== 'eb-gestion/1') throw new Error('formato desconocido');
   let eventos = 0, registros = 0;
   for (const e of datos.eventos || []) { await dbGuardar('eventos', e); eventos++; }
-  for (const almacen of ['ventas', 'gastos', 'inventario', 'catalogo']) {
+  for (const almacen of ['ventas', 'gastos', 'inventario', 'recordatorios', 'catalogo']) {
     for (const o of datos[almacen] || []) { await dbGuardar(almacen, o); registros++; }
   }
   if (datos.categoriasGasto && datos.categoriasGasto.length) {
@@ -465,12 +520,13 @@ async function guardarEnCarpeta() {
     const ventas = await dbTodos('ventas', 'porEvento', e.id);
     const gastos = await dbTodos('gastos', 'porEvento', e.id);
     const inventario = await dbTodos('inventario', 'porEvento', e.id);
+    const recordatorios = await dbTodos('recordatorios', 'porEvento', e.id);
     const ingresos = ventas.reduce((s, v) => s + v.total, 0);
     const gas = gastos.reduce((s, g) => s + g.importe, 0);
     const datos = {
       formato: 'eb-gestion/1',
       guardado: new Date().toISOString(),
-      eventos: [e], ventas, gastos, inventario,
+      eventos: [e], ventas, gastos, inventario, recordatorios,
       resumen: { ingresos: +ingresos.toFixed(2), gastos: +gas.toFixed(2), beneficio: +(ingresos - gas).toFixed(2) },
     };
     await escribirArchivo(subEventos, (e.fechaInicio || 'sin-fecha') + '-' + slug(e.nombre) + '.json', JSON.stringify(datos, null, 2));

@@ -6,6 +6,7 @@ const S = {
   ventas: [],         // del evento activo
   gastos: [],
   inventario: [],
+  recordatorios: [],
   catalogo: [],
   categoriasGasto: ['Materia prima', 'Transporte', 'Tasas y permisos', 'Material y equipamiento', 'Personal', 'Otros'],
   vista: 'vender',
@@ -73,8 +74,9 @@ async function cargarEventoActivo() {
     S.ventas = await dbTodos('ventas', 'porEvento', S.evento.id);
     S.gastos = await dbTodos('gastos', 'porEvento', S.evento.id);
     S.inventario = await dbTodos('inventario', 'porEvento', S.evento.id);
+    S.recordatorios = await dbTodos('recordatorios', 'porEvento', S.evento.id);
   } else {
-    S.ventas = []; S.gastos = []; S.inventario = [];
+    S.ventas = []; S.gastos = []; S.inventario = []; S.recordatorios = [];
   }
   S.catalogo = (await dbTodos('catalogo')).sort((a, b) => (a.orden || 0) - (b.orden || 0));
   const cats = await cfgLeer('categoriasGasto');

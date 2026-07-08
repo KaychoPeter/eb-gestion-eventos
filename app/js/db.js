@@ -1,6 +1,6 @@
 /* ===== EB Eventos — capa de datos (IndexedDB) ===== */
 const DB_NOMBRE = 'eb-gestion';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let _db = null;
 
@@ -30,6 +30,10 @@ function dbAbrir() {
       }
       if (!db.objectStoreNames.contains('config')) {
         db.createObjectStore('config', { keyPath: 'clave' });
+      }
+      if (!db.objectStoreNames.contains('recordatorios')) {
+        const s = db.createObjectStore('recordatorios', { keyPath: 'id' });
+        s.createIndex('porEvento', 'eventoId');
       }
     };
     pet.onsuccess = () => { _db = pet.result; resolver(_db); };

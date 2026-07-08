@@ -103,6 +103,9 @@ function renderGastos(cont) {
     '<label>Categoría</label><select name="categoria">' +
     S.categoriasGasto.map(c => '<option>' + esc(c) + '</option>').join('') + '</select>' +
     '<label>Proveedor (opcional)</label><input name="proveedor" placeholder="Dónde lo compraste">' +
+    '<label>Método de pago</label><select name="metodoPago">' +
+    '<option value="">Sin especificar</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option><option>Pendiente</option>' +
+    '</select>' +
     '<label>Fecha</label><input name="fecha" type="date" value="' + hoyISO() + '">' +
     '<button class="btn" type="submit">Añadir gasto</button>' +
     '</form>' +
@@ -111,7 +114,7 @@ function renderGastos(cont) {
     ([...S.gastos].sort((a, b) => b.ts - a.ts).map(g =>
       '<div class="item"><div class="item-info">' +
       '<div class="item-titulo">' + esc(g.concepto) + '</div>' +
-      '<div class="item-sub">' + esc(g.categoria) + (g.proveedor ? ' · ' + esc(g.proveedor) : '') + ' · ' + esc(g.fecha || '') + '</div></div>' +
+      '<div class="item-sub">' + esc(g.categoria) + (g.proveedor ? ' · ' + esc(g.proveedor) : '') + (g.metodoPago ? ' · ' + esc(g.metodoPago) : '') + ' · ' + esc(g.fecha || '') + '</div></div>' +
       '<span class="item-importe negativo">−' + fmtEur(g.importe) + '</span>' +
       '<button class="btn-borrar" data-id="' + g.id + '" title="Eliminar gasto">🗑</button></div>').join('') ||
       '<div class="vacio">Sin gastos registrados.</div>') +
@@ -127,6 +130,7 @@ function renderGastos(cont) {
       importe: +(+f.get('importe')).toFixed(2),
       categoria: f.get('categoria'),
       proveedor: (f.get('proveedor') || '').trim(),
+      metodoPago: f.get('metodoPago') || '',
       fecha: f.get('fecha') || hoyISO(),
       ts: Date.now(),
     };

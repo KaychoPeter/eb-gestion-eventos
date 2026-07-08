@@ -1,5 +1,5 @@
 /* ===== EB Eventos — service worker (funcionamiento sin conexión) ===== */
-const CACHE = 'eb-eventos-v1';
+const CACHE = 'eb-eventos-v2';
 const ARCHIVOS = [
   './',
   'index.html',
