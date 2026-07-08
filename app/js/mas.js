@@ -534,7 +534,7 @@ async function guardarEnCarpeta() {
   const catalogo = {
     formato: 'eb-gestion/1',
     actualizado: new Date().toISOString(),
-    productos: await dbTodos('catalogo'),
+    catalogo: await dbTodos('catalogo'),
     categoriasGasto: S.categoriasGasto,
   };
   await escribirArchivo(carpeta, 'catalogo.json', JSON.stringify(catalogo, null, 2));
@@ -549,7 +549,7 @@ async function cargarDesdeCarpeta() {
     const cat = await carpeta.getFileHandle('catalogo.json').then(f => f.getFile()).then(f => f.text()).catch(() => null);
     if (cat) {
       const c = JSON.parse(cat);
-      for (const p of c.productos || []) { await dbGuardar('catalogo', p); registros++; }
+      for (const p of c.catalogo || []) { await dbGuardar('catalogo', p); registros++; }
       if (c.categoriasGasto && c.categoriasGasto.length) await cfgGuardar('categoriasGasto', c.categoriasGasto);
     }
     const subEventos = await carpeta.getDirectoryHandle('eventos').catch(() => null);
